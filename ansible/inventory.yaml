@@ -1,0 +1,2 @@
+plugin: cloud.terraform.terraform_provider
+project_path: ../terraform/infra

@@ -33,6 +33,11 @@ terraform {
       source  = "digitalocean/digitalocean"
       version = "~> 2.42.0"
     }
+
+    ansible = {
+      source  = "ansible/ansible"
+      version = "1.3.0"
+    }
   }
 }
 
