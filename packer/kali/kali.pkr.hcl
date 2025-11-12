@@ -42,22 +42,22 @@ locals {
   config = yamldecode(file("${path.root}/../../config.yaml"))
 }
 
+# Inspired by https://gitlab.com/kalilinux/build-scripts/kali-packer/-/blob/main/config.pkr.hcl
 source "virtualbox-iso" "kali-source" {
-  boot_wait = "10s"
-  boot_command = [
-    "<esc><wait>",
-    "auto preseed/url=http://{{ .HTTPIP }}:{{ .HTTPPort }}/preseed.cfg country=CH ",
-    "language=en keymap=en local=en_US keymap=us hostname=kali domain=''<enter>"
+  boot_command            = [
+    "<tab><wait>",
+    "language=en locale=en_US.UTF-8 country=CH keymap=ch auto=true priority=critical url=http://{{ .HTTPIP }}:{{ .HTTPPort }}/preseed.cfg",
+    "<enter>"
   ]
-  iso_url                 = "https://cdimage.kali.org/kali-2024.3/kali-linux-2024.3-installer-amd64.iso"
-  iso_checksum            = "sha256:2ba1abf570ea0685ca4a97dd9c83a65670ca93043ef951f0cd7bbff914fa724a"
+  iso_url                 = "https://cdimage.kali.org/kali-2025.3/kali-linux-2025.3-installer-amd64.iso"
+  iso_checksum            = "sha256:fcf1999799f6642b7d6c6bd79bc1e516be7340b7203fe86c6be3ac21f693f42a"
   vm_name                 = "kali"
   headless                = "false"
   http_directory          = "http"
   guest_os_type           = "Debian_64"
   memory                  = 4096
   cpus                    = 2
-  disk_size               = 20480
+  disk_size               = 50000
   output_directory        = "output"
   guest_additions_mode    = "disable"
   shutdown_command        = "echo 'kali' | sudo -S shutdown -P now"
@@ -67,11 +67,7 @@ source "virtualbox-iso" "kali-source" {
   pause_before_connecting = "2m"
   ssh_wait_timeout        = "60m"
   vboxmanage = [
-    ["modifyvm", "{{ .Name }}", "--audio", "none"],
-    ["modifyvm", "{{ .Name }}", "--usb", "off"],
-    ["modifyvm", "{{ .Name }}", "--vram", "12"],
-    ["modifyvm", "{{ .Name }}", "--vrde", "off"],
-    ["modifyvm", "{{ .Name }}", "--nictype1", "virtio"]
+    ["modifyvm", "{{ .Name }}", "--nat-localhostreachable1", "on"]
   ]
 }
 
@@ -82,8 +78,8 @@ build {
   # get the system up to date
   provisioner "shell" {
     inline = [
-      "sudo apt update",
-      "sudo apt upgrade -y"
+      "sudo apt-get update",
+      "sudo apt-get upgrade -y"
     ]
   }
 
@@ -91,7 +87,7 @@ build {
   # see: https://www.kali.org/docs/cloud/digitalocean/
   provisioner "shell" {
     inline = [
-      "sudo apt install -y cloud-init",
+      "sudo apt-get install -y cloud-init",
       "sudo sh -c \"echo 'datasource_list: [ ConfigDrive, DigitalOcean, NoCloud, None ]' > /etc/cloud/cloud.cfg.d/99_digitalocean.cfg\"",
       "sudo systemctl enable cloud-init-main --now"
     ]
@@ -119,9 +115,8 @@ build {
   # cleanup
   provisioner "shell" {
     inline = [
-      "sudo apt autoremove -y",
-      "sudo apt autoclean -y",
-      "sudo rm -rf /var/log/*"
+      "sudo apt-get autoremove -y",
+      "sudo apt-get autoclean -y"
     ]
   }
 
